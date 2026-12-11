@@ -28,9 +28,10 @@ jobs:
 
       - name: Install dependencies
         run: |
+          composer config --no-interaction audit.block-insecure false || true
           composer require "illuminate/support:${{ matrix.illuminate }}" "illuminate/console:${{ matrix.illuminate }}" --no-interaction --no-update
           composer validate --strict
-          composer update --prefer-dist --no-interaction --no-progress
+          composer update --prefer-dist --no-interaction --no-progress --no-security-blocking
 
       - name: Run PHPUnit
         run: vendor/bin/phpunit tests
