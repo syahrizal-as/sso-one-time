@@ -39,6 +39,14 @@ SSO_APP_ID=app1
 SSO_SHARED_SECRET=min-32-bytes-random-secret-key-here
 ```
 
+Untuk generate `SSO_SHARED_SECRET` secara otomatis:
+
+```bash
+php artisan sso:secret          # generate & tulis ke .env (tampilkan nilainya untuk disalin ke app lain)
+php artisan sso:secret --show   # tampilkan secret tanpa mengubah .env
+php artisan sso:secret --force  # timpa .env di environment production tanpa prompt
+```
+
 Contoh `config/sso.php`:
 
 ```php
