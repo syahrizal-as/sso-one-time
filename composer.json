@@ -1,0 +1,30 @@
+{
+    "name": "syahrizaldev/sso-one-time",
+    "description": "Signed one-time token SSO across Motoreko Laravel applications",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": "^8.2",
+        "illuminate/support": "^10.0|^11.0|^12.0|^13.0"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^10.5|^11.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Syahrizaldev\\SsoOneTime\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Syahrizaldev\\SsoOneTime\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Syahrizaldev\\SsoOneTime\\SsoServiceProvider"
+            ]
+        }
+    }
+}
