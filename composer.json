@@ -1,8 +1,8 @@
 {
     "name": "syahrizaldev/sso-one-time",
-    "description": "Signed one-time token SSO across Motoreko Laravel applications",
+    "description": "Signed one-time token SSO across Laravel applications",
     "type": "library",
-    "license": "proprietary",
+    "license": "MIT",
     "require": {
         "php": "^8.2",
         "illuminate/console": "^10.0|^11.0|^12.0|^13.0",

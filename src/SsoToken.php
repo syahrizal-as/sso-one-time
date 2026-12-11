@@ -2,7 +2,10 @@
 
 namespace Syahrizaldev\SsoOneTime;
 
+use Illuminate\Contracts\Cache\Repository as CacheRepository;
+use Illuminate\Support\Facades\Cache;
 use Syahrizaldev\SsoOneTime\Exceptions\InvalidSsoToken;
+use Throwable;
 
 class SsoToken
 {
@@ -11,20 +14,6 @@ class SsoToken
     public const MAX_DURATION_SECONDS = 120;
     public const MAX_FUTURE_SKEW_SECONDS = 5;
     public const MIN_SECRET_BYTES = 32;
-
-    /**
-     * @var array<int, string>
-     */
-    public const KNOWN_APPS = [
-        'ejm',
-        'ebm',
-        'esm',
-        'eap',
-        'okb',
-        'karawaci',
-        'serpong',
-        'ciputat',
-    ];
 
     /**
      * @param array<string, mixed> $claims
@@ -57,6 +46,7 @@ class SsoToken
     }
 
     /**
+     * @param array<int, string>|null $knownApps
      * @return array<string, mixed>
      */
     public static function verify(
@@ -64,6 +54,7 @@ class SsoToken
         string $secret,
         string $expectedAudience,
         ?int $now = null,
+        ?array $knownApps = null,
     ): array {
         if ($token === '' || strlen($token) > self::MAX_TOKEN_LENGTH) {
             throw new InvalidSsoToken('token_length_invalid');
@@ -107,7 +98,11 @@ class SsoToken
         }
 
         $iss = $claims['iss'] ?? null;
-        if (! is_string($iss) || ! in_array($iss, self::KNOWN_APPS, true)) {
+        $allowedIssuers = $knownApps ?? self::configuredKnownApps();
+        if (! is_string($iss) || $iss === '') {
+            throw new InvalidSsoToken('unknown_issuer');
+        }
+        if ($allowedIssuers !== null && ! in_array($iss, $allowedIssuers, true)) {
             throw new InvalidSsoToken('unknown_issuer');
         }
 
@@ -144,6 +139,61 @@ class SsoToken
         }
 
         return $claims;
+    }
+
+    /**
+     * Enforce single-use jti consumption using a cache store.
+     */
+    public static function assertNotReplayed(
+        string $jti,
+        int $ttlSeconds = self::MAX_DURATION_SECONDS,
+        ?CacheRepository $cache = null,
+    ): void {
+        if ($jti === '' || strlen($jti) < 16) {
+            throw new InvalidSsoToken('invalid_jti');
+        }
+
+        $key = 'sso:used:' . hash('sha256', $jti);
+        $ttl = max(1, $ttlSeconds);
+
+        try {
+            $store = $cache ?? Cache::store();
+            $claimed = $store->add($key, true, $ttl);
+        } catch (Throwable) {
+            throw new InvalidSsoToken('cache_unavailable');
+        }
+
+        if (! $claimed) {
+            throw new InvalidSsoToken('replay');
+        }
+    }
+
+    /**
+     * @return array<int, string>|null
+     */
+    private static function configuredKnownApps(): ?array
+    {
+        if (! function_exists('app') || ! function_exists('config')) {
+            return null;
+        }
+
+        try {
+            if (! app()->bound('config')) {
+                return null;
+            }
+            $known = config('sso.known_apps');
+            if (is_array($known) && $known !== []) {
+                return array_values(array_filter($known, 'is_string'));
+            }
+            $targets = config('sso.targets');
+            if (is_array($targets) && $targets !== []) {
+                return array_values(array_filter(array_keys($targets), 'is_string'));
+            }
+        } catch (Throwable) {
+            return null;
+        }
+
+        return null;
     }
 
     public static function base64urlEncode(string $data): string
